@@ -2,15 +2,15 @@ import { navbar } from "vuepress-theme-hope";
 
 export default navbar([
   {
-    text: "Home",
+    text: "首页",
     link: "/",
   },
   {
-    text: "Guide",
+    text: "命令",
     link: "/guide/",
   },
   {
-    text: "Releases",
+    text: "发布",
     link: "https://github.com/Brywmzl/MedBox/releases",
   },
 ]);

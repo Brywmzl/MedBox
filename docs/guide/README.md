@@ -1,5 +1,5 @@
 ---
-title: Guide
+title: 命令
 index: false
 article: false
 ---

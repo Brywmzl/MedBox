@@ -1,4 +1,4 @@
-import { Fragment, computed, defineComponent, h, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { Fragment, computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, resolveComponent, watch } from "vue";
 import { usePageData, usePageFrontmatter, useRouteLocale, withBase } from "@vuepress/client";
 import commandIndex from "../../command-index.json";
 
@@ -74,15 +74,16 @@ const commandPagePaths = new Set(
 );
 
 const COMMAND_SIDEBAR_CLASS = "has-command-sidebar";
-const COMMAND_SIDEBAR_COLLAPSED_CLASS = "is-command-sidebar-collapsed";
+const COMMAND_DRAWER_OPEN_CLASS = "is-command-drawer-open";
 const COMMAND_SIDEBAR_RESIZING_CLASS = "is-resizing-command-sidebar";
 const COMMAND_SIDEBAR_STATE_KEY = "medbox-command-sidebar-state";
 const COMMAND_SIDEBAR_PANEL_ID = "medbox-command-sidebar";
-const COMMAND_SIDEBAR_MOBILE_OFFSET_KEY = "--command-sidebar-mobile-offset";
+const COMMAND_SIDEBAR_HEADING_ID = "medbox-command-sidebar-heading";
+const COMMAND_SIDEBAR_MOBILE_QUERY = "(max-width: 959px)";
 const COMMAND_SIDEBAR_MIN_WIDTH = 280;
 const COMMAND_SIDEBAR_MAX_WIDTH = 640;
 const COMMAND_FILTERS = [
-  { key: "all", label: "All" },
+  { key: "all", label: "全部" },
   ...Array.from(new Set([...PREFERRED_COMMAND_TAGS, ...commandItems.flatMap((item) => item.tags)]))
     .sort((left, right) => {
       const leftIndex = PREFERRED_COMMAND_TAGS.indexOf(left);
@@ -107,7 +108,6 @@ const sharedKeyword = ref("");
 const sharedActiveFilter = ref("all");
 export { sharedActiveFilter };
 const sharedSidebarWidth = ref<number | null>(null);
-const sharedSidebarCollapsed = ref(false);
 let hasRestoredSidebarState = false;
 
 const resolveSidebarWidthBounds = (): { min: number; max: number } => {
@@ -147,7 +147,6 @@ const restoreSidebarState = (): void => {
       filter?: string;
       keyword?: string;
       width?: number;
-      collapsed?: boolean;
     };
 
     if (typeof parsedState.keyword === "string") sharedKeyword.value = parsedState.keyword;
@@ -158,22 +157,25 @@ const restoreSidebarState = (): void => {
       sharedSidebarWidth.value = clampSidebarWidth(parsedState.width);
     }
   } catch {
-    window.sessionStorage.removeItem(COMMAND_SIDEBAR_STATE_KEY);
+    return;
   }
 };
 
 const persistSidebarState = (): void => {
   if (typeof window === "undefined") return;
 
-  window.sessionStorage.setItem(
-    COMMAND_SIDEBAR_STATE_KEY,
-    JSON.stringify({
-      keyword: sharedKeyword.value,
-      filter: sharedActiveFilter.value,
-      width: sharedSidebarWidth.value,
-      collapsed: sharedSidebarCollapsed.value,
-    })
-  );
+  try {
+    window.sessionStorage.setItem(
+      COMMAND_SIDEBAR_STATE_KEY,
+      JSON.stringify({
+        keyword: sharedKeyword.value,
+        filter: sharedActiveFilter.value,
+        width: sharedSidebarWidth.value,
+      })
+    );
+  } catch {
+    return;
+  }
 };
 
 export default defineComponent({
@@ -184,14 +186,40 @@ export default defineComponent({
     const keyword = sharedKeyword;
     const activeFilter = sharedActiveFilter;
     const sidebarWidth = sharedSidebarWidth;
-    const isCollapsed = sharedSidebarCollapsed;
     const pageData = usePageData();
     const frontmatter = usePageFrontmatter();
     const routeLocale = useRouteLocale();
+    const RouterLink = resolveComponent("RouterLink");
     const panelElement = ref<HTMLElement | null>(null);
+    const searchElement = ref<HTMLInputElement | null>(null);
+    const openButtonElement = ref<HTMLButtonElement | null>(null);
+    const isMobile = ref(
+      typeof window !== "undefined" &&
+        (typeof window.matchMedia === "function"
+          ? window.matchMedia(COMMAND_SIDEBAR_MOBILE_QUERY).matches
+          : window.innerWidth <= 959)
+    );
+    const isDrawerOpen = ref(false);
     const isResizing = ref(false);
-    let panelResizeObserver: ResizeObserver | null = null;
+    const copiedCommand = ref("");
+    const copyStatus = ref("");
+    const copyFailed = ref(false);
+    let focusBeforeOpen: HTMLElement | null = null;
+    let mobileMediaQuery: MediaQueryList | null = null;
+    let scrollLockState: {
+      bodyOverflow: string;
+      bodyPaddingRight: string;
+      bodyPosition: string;
+      bodyTop: string;
+      bodyWidth: string;
+      bodyBoxSizing: string;
+      rootOverflow: string;
+      scrollY: number;
+    } | null = null;
     let removeResizeListeners: (() => void) | null = null;
+    let copyStatusTimeout: ReturnType<typeof setTimeout> | null = null;
+    let copyRequest = 0;
+    let isUnmounted = false;
 
     const enabled = computed(() => {
       const path = pageData.value.path;
@@ -222,11 +250,14 @@ export default defineComponent({
       });
     });
 
-    const syncDocumentState = (isEnabled: boolean, collapsed: boolean): void => {
+    const syncDocumentState = (): void => {
       if (typeof document === "undefined") return;
 
-      document.documentElement.classList.toggle(COMMAND_SIDEBAR_CLASS, isEnabled);
-      document.documentElement.classList.toggle(COMMAND_SIDEBAR_COLLAPSED_CLASS, isEnabled && collapsed);
+      document.documentElement.classList.toggle(COMMAND_SIDEBAR_CLASS, enabled.value);
+      document.documentElement.classList.toggle(
+        COMMAND_DRAWER_OPEN_CLASS,
+        enabled.value && isMobile.value && isDrawerOpen.value
+      );
     };
 
     const syncSidebarWidth = (value: number | null): void => {
@@ -241,17 +272,46 @@ export default defineComponent({
       document.documentElement.style.setProperty("--command-sidebar-width", `${clampSidebarWidth(value)}px`);
     };
 
-    const syncMobileOffset = (): void => {
-      if (typeof document === "undefined" || typeof window === "undefined") return;
+    const lockBackgroundScroll = (): void => {
+      if (scrollLockState || typeof document === "undefined" || typeof window === "undefined") return;
 
-      if (!enabled.value || isCollapsed.value || !panelElement.value || window.innerWidth > 719) {
-        document.documentElement.style.removeProperty(COMMAND_SIDEBAR_MOBILE_OFFSET_KEY);
+      const { body, documentElement } = document;
+      const scrollbarWidth = Math.max(0, window.innerWidth - documentElement.clientWidth);
+      const bodyPaddingRight = Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0;
 
-        return;
-      }
+      scrollLockState = {
+        bodyOverflow: body.style.overflow,
+        bodyPaddingRight: body.style.paddingRight,
+        bodyPosition: body.style.position,
+        bodyTop: body.style.top,
+        bodyWidth: body.style.width,
+        bodyBoxSizing: body.style.boxSizing,
+        rootOverflow: documentElement.style.overflow,
+        scrollY: window.scrollY,
+      };
+      body.style.overflow = "hidden";
+      body.style.position = "fixed";
+      body.style.top = `-${scrollLockState.scrollY}px`;
+      body.style.width = "100%";
+      body.style.boxSizing = "border-box";
+      documentElement.style.overflow = "hidden";
+      if (scrollbarWidth > 0) body.style.paddingRight = `${bodyPaddingRight + scrollbarWidth}px`;
+    };
 
-      const height = Math.ceil(panelElement.value.getBoundingClientRect().height + 12);
-      document.documentElement.style.setProperty(COMMAND_SIDEBAR_MOBILE_OFFSET_KEY, `${height}px`);
+    const unlockBackgroundScroll = (): void => {
+      if (!scrollLockState || typeof document === "undefined") return;
+
+      const { body, documentElement } = document;
+      const { scrollY } = scrollLockState;
+      body.style.overflow = scrollLockState.bodyOverflow;
+      body.style.paddingRight = scrollLockState.bodyPaddingRight;
+      body.style.position = scrollLockState.bodyPosition;
+      body.style.top = scrollLockState.bodyTop;
+      body.style.width = scrollLockState.bodyWidth;
+      body.style.boxSizing = scrollLockState.bodyBoxSizing;
+      documentElement.style.overflow = scrollLockState.rootOverflow;
+      scrollLockState = null;
+      window.scrollTo(0, scrollY);
     };
 
     const stopResize = (): void => {
@@ -265,14 +325,31 @@ export default defineComponent({
       removeResizeListeners = null;
     };
 
-    const setCollapsed = (value: boolean): void => {
-      if (isCollapsed.value === value) return;
+    const setDrawerOpen = (value: boolean, restoreFocus = true): void => {
+      if (value && (!enabled.value || !isMobile.value)) return;
+      if (isDrawerOpen.value === value) return;
 
-      if (value) stopResize();
-      isCollapsed.value = value;
+      isDrawerOpen.value = value;
+
+      if (value) {
+        focusBeforeOpen = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        lockBackgroundScroll();
+        void nextTick(() => {
+          if (!isUnmounted && isDrawerOpen.value) searchElement.value?.focus({ preventScroll: true });
+        });
+        return;
+      }
+
+      unlockBackgroundScroll();
+      const previousFocus = focusBeforeOpen;
+      focusBeforeOpen = null;
+      if (!restoreFocus) return;
 
       void nextTick(() => {
-        syncMobileOffset();
+        if (isUnmounted || isDrawerOpen.value) return;
+
+        const focusTarget = previousFocus?.isConnected ? previousFocus : openButtonElement.value;
+        focusTarget?.focus({ preventScroll: true });
       });
     };
 
@@ -281,7 +358,7 @@ export default defineComponent({
     };
 
     const handleResizeStart = (event: PointerEvent): void => {
-      if (typeof window === "undefined" || event.button !== 0 || isCollapsed.value) return;
+      if (typeof window === "undefined" || event.button !== 0 || isMobile.value) return;
 
       event.preventDefault();
       isResizing.value = true;
@@ -309,88 +386,230 @@ export default defineComponent({
     };
 
     const handleWindowResize = (): void => {
-      if (sidebarWidth.value === null) {
-        syncSidebarWidth(null);
-      }
-
-      if (sidebarWidth.value !== null) syncSidebarWidth(sidebarWidth.value);
-      syncMobileOffset();
+      if (!mobileMediaQuery) handleMobileChange();
+      syncSidebarWidth(sidebarWidth.value);
     };
 
-    watch(
-      [enabled, isCollapsed],
-      ([isEnabled, collapsed]) => {
-        syncDocumentState(isEnabled, collapsed);
-      },
-      { immediate: true }
-    );
+    const handleMobileChange = (): void => {
+      isMobile.value = mobileMediaQuery?.matches ?? window.innerWidth <= 959;
+      if (isMobile.value) stopResize();
+      if (!isMobile.value) setDrawerOpen(false, false);
+    };
+
+    const handleDocumentKeydown = (event: KeyboardEvent): void => {
+      if (!isMobile.value || !isDrawerOpen.value) return;
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setDrawerOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+
+      const focusableElements = Array.from(
+        panelElement.value?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      ).filter((element) => element.getClientRects().length > 0);
+      const firstElement = focusableElements[0];
+      const lastElement = focusableElements[focusableElements.length - 1];
+
+      if (!firstElement || !lastElement) {
+        event.preventDefault();
+        panelElement.value?.focus();
+        return;
+      }
+
+      const focusOutsidePanel = !panelElement.value?.contains(document.activeElement);
+      if (event.shiftKey && (document.activeElement === firstElement || focusOutsidePanel)) {
+        event.preventDefault();
+        lastElement.focus();
+      } else if (!event.shiftKey && (document.activeElement === lastElement || focusOutsidePanel)) {
+        event.preventDefault();
+        firstElement.focus();
+      }
+    };
+
+    const handleCommandClick = (event: MouseEvent): void => {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+
+      const currentPage =
+        event.currentTarget instanceof HTMLAnchorElement &&
+        event.currentTarget.getAttribute("aria-current") === "page";
+
+      setDrawerOpen(false, currentPage);
+    };
+
+    const copyCommand = async (command: string): Promise<void> => {
+      const request = ++copyRequest;
+      if (copyStatusTimeout !== null) clearTimeout(copyStatusTimeout);
+      copiedCommand.value = "";
+      copyStatus.value = "";
+      copyFailed.value = false;
+
+      try {
+        if (typeof navigator === "undefined" || !navigator.clipboard) throw new Error("Clipboard unavailable");
+
+        await navigator.clipboard.writeText(command);
+        if (isUnmounted || request !== copyRequest) return;
+
+        copiedCommand.value = command;
+        copyFailed.value = false;
+        copyStatus.value = `已复制 ${command}`;
+      } catch {
+        if (isUnmounted || request !== copyRequest) return;
+
+        copyFailed.value = true;
+        copyStatus.value = "复制失败，请手动复制命令名称";
+      }
+
+      copyStatusTimeout = setTimeout(() => {
+        copiedCommand.value = "";
+        copyStatus.value = "";
+        copyFailed.value = false;
+        copyStatusTimeout = null;
+      }, 3000);
+    };
+
+    watch([enabled, isMobile, isDrawerOpen], syncDocumentState, { immediate: true });
     watch(sidebarWidth, syncSidebarWidth, { immediate: true });
-    watch([keyword, activeFilter, sidebarWidth, isCollapsed], persistSidebarState, { immediate: true });
+    watch([keyword, activeFilter, sidebarWidth], persistSidebarState, { immediate: true });
     watch(
-      panelElement,
-      (element) => {
-        panelResizeObserver?.disconnect();
-        panelResizeObserver = null;
+      enabled,
+      (isEnabled) => {
+        if (!isEnabled) setDrawerOpen(false, false);
+      },
+      { flush: "sync" }
+    );
+    watch(() => pageData.value.path, () => setDrawerOpen(false, false));
 
-        if (typeof ResizeObserver !== "undefined" && element) {
-          panelResizeObserver = new ResizeObserver(() => {
-            syncMobileOffset();
-          });
-          panelResizeObserver.observe(element);
+    onMounted(() => {
+      mobileMediaQuery = typeof window.matchMedia === "function"
+        ? window.matchMedia(COMMAND_SIDEBAR_MOBILE_QUERY)
+        : null;
+      handleMobileChange();
+      if (mobileMediaQuery) {
+        if (typeof mobileMediaQuery.addEventListener === "function") {
+          mobileMediaQuery.addEventListener("change", handleMobileChange);
+        } else {
+          mobileMediaQuery.addListener(handleMobileChange);
         }
-
-        void nextTick(() => {
-          syncMobileOffset();
-        });
-      },
-      { immediate: true }
-    );
-    watch(
-      [enabled, filteredItems, isCollapsed],
-      () => {
-        void nextTick(() => {
-          syncMobileOffset();
-        });
-      },
-      { immediate: true }
-    );
-
-    if (typeof window !== "undefined") {
+      }
       window.addEventListener("resize", handleWindowResize);
-    }
+      document.addEventListener("keydown", handleDocumentKeydown);
+    });
 
     onBeforeUnmount(() => {
+      isUnmounted = true;
+      copyRequest += 1;
+      if (copyStatusTimeout !== null) clearTimeout(copyStatusTimeout);
+      if (mobileMediaQuery) {
+        if (typeof mobileMediaQuery.removeEventListener === "function") {
+          mobileMediaQuery.removeEventListener("change", handleMobileChange);
+        } else {
+          mobileMediaQuery.removeListener(handleMobileChange);
+        }
+      }
       if (typeof window !== "undefined") {
         window.removeEventListener("resize", handleWindowResize);
       }
-
-      panelResizeObserver?.disconnect();
-      panelResizeObserver = null;
-      stopResize();
-      syncDocumentState(false, false);
       if (typeof document !== "undefined") {
-        document.documentElement.style.removeProperty(COMMAND_SIDEBAR_MOBILE_OFFSET_KEY);
+        document.removeEventListener("keydown", handleDocumentKeydown);
+        document.documentElement.classList.remove(COMMAND_SIDEBAR_CLASS, COMMAND_DRAWER_OPEN_CLASS);
       }
+      setDrawerOpen(false, false);
+      unlockBackgroundScroll();
+      stopResize();
     });
 
     return () =>
-      h(
-        "aside",
+      h(Fragment, [
+        enabled.value ? h("div", { class: "command-sidebar-mobile-toolbar" }, [
+          h(
+            "button",
+            {
+              ref: openButtonElement,
+              type: "button",
+              class: "command-sidebar-open-button",
+              "aria-controls": COMMAND_SIDEBAR_PANEL_ID,
+              "aria-expanded": isDrawerOpen.value ? "true" : "false",
+              "aria-haspopup": "dialog",
+              onClick: () => setDrawerOpen(true),
+            },
+            [
+              h("svg", {
+                class: "command-sidebar-open-icon",
+                xmlns: "http://www.w3.org/2000/svg",
+                viewBox: "0 0 24 24",
+                fill: "none",
+                stroke: "currentColor",
+                "stroke-width": "2",
+                "stroke-linecap": "round",
+                "stroke-linejoin": "round",
+                "aria-hidden": "true",
+              }, [
+                h("path", { d: "M4 6h16M4 12h16M4 18h16" }),
+              ]),
+              h("span", "命令列表"),
+            ]
+          ),
+        ]) : null,
+        isMobile.value && enabled.value && isDrawerOpen.value
+          ? h("div", {
+              class: "command-sidebar-backdrop",
+              "aria-hidden": "true",
+              onClick: () => setDrawerOpen(false),
+            })
+          : null,
+        h(
+          "aside",
           {
             id: COMMAND_SIDEBAR_PANEL_ID,
             ref: panelElement,
-            class: ["command-sidebar-panel", { "is-hidden": !enabled.value, "is-collapsed": isCollapsed.value }],
-            "aria-hidden": !enabled.value || isCollapsed.value ? "true" : "false",
+            class: [
+              "command-sidebar-panel",
+              {
+                "is-hidden": !enabled.value,
+                "is-collapsed": isMobile.value && !isDrawerOpen.value,
+                "is-drawer-open": isMobile.value && isDrawerOpen.value,
+              },
+            ],
+            role: isMobile.value ? "dialog" : undefined,
+            tabindex: -1,
+            "aria-modal": isMobile.value && isDrawerOpen.value ? "true" : undefined,
+            "aria-labelledby": COMMAND_SIDEBAR_HEADING_ID,
+            "aria-hidden": !enabled.value || (isMobile.value && !isDrawerOpen.value) ? "true" : "false",
+            inert: !enabled.value || (isMobile.value && !isDrawerOpen.value) ? "" : undefined,
           },
           [
+            h("div", { class: "command-sidebar-toolbar" }, [
+              h("h2", { id: COMMAND_SIDEBAR_HEADING_ID, class: "command-sidebar-heading" }, "命令"),
+              h("span", { class: "command-sidebar-count" }, `${filteredItems.value.length} 项`),
+              isMobile.value
+                ? h(
+                    "button",
+                    {
+                      type: "button",
+                      class: "command-sidebar-close-button",
+                      "aria-label": "关闭命令列表",
+                      onClick: () => setDrawerOpen(false),
+                    },
+                    "关闭"
+                  )
+                : null,
+            ]),
             h("div", { class: "command-sidebar-controls" }, [
               h("div", { class: "command-sidebar-search" }, [
                 h("span", { class: "command-sidebar-search-icon", "aria-hidden": "true" }),
                 h("input", {
+                  ref: searchElement,
                   class: "command-sidebar-input",
                   type: "text",
                   value: keyword.value,
-                  placeholder: "\u641c\u7d22\u547d\u4ee4",
+                  placeholder: "搜索命令或功能",
+                  "aria-label": "搜索命令或功能",
                   autocomplete: "off",
                   spellcheck: "false",
                   onInput: (event: Event) => {
@@ -400,7 +619,7 @@ export default defineComponent({
               ]),
               h(
                 "div",
-                { class: "command-sidebar-filters", role: "tablist", "aria-label": "\u547d\u4ee4\u7b5b\u9009" },
+                { class: "command-sidebar-filters", role: "group", "aria-label": "命令分类筛选" },
                 COMMAND_FILTERS.map((filterItem) =>
                   h(
                     "button",
@@ -425,34 +644,40 @@ export default defineComponent({
                     const active = pageData.value.path === item.link || pageData.value.path === `${item.link}.html`;
 
                     return h(
-                      "a",
+                      "div",
                       {
                         class: ["command-sidebar-item", { active }],
-                        href: withBase(item.link),
-                        "aria-current": active ? "page" : undefined,
+                        key: item.title,
                       },
                       [
-                        h("img", {
-                          class: "command-sidebar-item-icon",
-                          src: withBase(item.icon),
-                          alt: "",
-                          loading: "lazy",
-                          decoding: "async",
-                        }),
-                        h("div", { class: "command-sidebar-item-text-wrapper" }, [
-                          h("span", { class: "command-sidebar-item-label" }, item.label),
-                          h("span", { class: "command-sidebar-item-title" }, item.title),
-                        ]),
-                        h("span", {
-                          class: "command-sidebar-item-copy",
-                          title: "复制命令",
-                          onClick: (e: Event) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            if (typeof navigator !== "undefined" && navigator.clipboard) {
-                              navigator.clipboard.writeText(item.title);
-                            }
-                          }
+                        h(
+                          RouterLink,
+                          {
+                            class: "command-sidebar-item-link",
+                            to: item.link.endsWith(".html") || item.link.endsWith("/") ? item.link : `${item.link}.html`,
+                            "aria-current": active ? "page" : undefined,
+                            onClick: handleCommandClick,
+                          },
+                          () => [
+                            h("img", {
+                              class: "command-sidebar-item-icon",
+                              src: withBase(item.icon),
+                              alt: "",
+                              loading: "lazy",
+                              decoding: "async",
+                            }),
+                            h("div", { class: "command-sidebar-item-text-wrapper" }, [
+                              h("span", { class: "command-sidebar-item-label" }, item.label),
+                              h("span", { class: "command-sidebar-item-title" }, item.title),
+                            ]),
+                          ]
+                        ),
+                        h("button", {
+                          type: "button",
+                          class: ["command-sidebar-item-copy", { "is-copied": copiedCommand.value === item.title }],
+                          title: copiedCommand.value === item.title ? "已复制" : "复制命令",
+                          "aria-label": copiedCommand.value === item.title ? `已复制 ${item.title}` : `复制命令 ${item.title}`,
+                          onClick: () => void copyCommand(item.title),
                         }, [
                           h("svg", {
                             xmlns: "http://www.w3.org/2000/svg",
@@ -462,7 +687,8 @@ export default defineComponent({
                             "stroke-width": "2",
                             "stroke-linecap": "round",
                             "stroke-linejoin": "round",
-                            class: "command-sidebar-copy-icon"
+                            class: "command-sidebar-copy-icon",
+                            "aria-hidden": "true",
                           }, [
                             h("rect", { x: "9", y: "9", width: "13", height: "13", rx: "2", ry: "2" }),
                             h("path", { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" })
@@ -473,23 +699,35 @@ export default defineComponent({
                   })
                 : [
                     h("div", { class: "command-sidebar-empty" }, [
-                      h("p", { class: "command-sidebar-empty-title" }, "\u672a\u627e\u5230\u5339\u914d\u7684\u547d\u4ee4"),
+                      h("p", { class: "command-sidebar-empty-title" }, "未找到匹配的命令"),
                       h(
                         "p",
                         { class: "command-sidebar-empty-text" },
-                        "\u8bd5\u8bd5\u66f4\u6362\u5173\u952e\u8bcd\u6216\u5207\u6362\u7b5b\u9009\u6807\u7b7e"
+                        "试试更换关键词或切换筛选标签"
                       ),
                     ]),
                   ]
+            ),
+            h(
+              "p",
+              {
+                class: ["command-sidebar-copy-status", { "is-error": copyFailed.value }],
+                hidden: !copyStatus.value,
+                role: "status",
+                "aria-live": "polite",
+                "aria-atomic": "true",
+              },
+              copyStatus.value
             ),
             h("div", {
               class: ["command-sidebar-resize-handle", { active: isResizing.value }],
               role: "separator",
               "aria-orientation": "vertical",
-              "aria-label": "Adjust command list width",
+              "aria-label": "调整命令列表宽度",
               onPointerdown: handleResizeStart,
             }),
           ]
-        );
+        ),
+      ]);
   },
 });
