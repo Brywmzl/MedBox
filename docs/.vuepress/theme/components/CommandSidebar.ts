@@ -83,7 +83,7 @@ const COMMAND_SIDEBAR_MOBILE_QUERY = "(max-width: 959px)";
 const COMMAND_SIDEBAR_MIN_WIDTH = 280;
 const COMMAND_SIDEBAR_MAX_WIDTH = 640;
 const COMMAND_FILTERS = [
-  { key: "all", label: "全部" },
+  { key: "all", label: "All" },
   ...Array.from(new Set([...PREFERRED_COMMAND_TAGS, ...commandItems.flatMap((item) => item.tags)]))
     .sort((left, right) => {
       const leftIndex = PREFERRED_COMMAND_TAGS.indexOf(left);
@@ -575,27 +575,22 @@ export default defineComponent({
             role: isMobile.value ? "dialog" : undefined,
             tabindex: -1,
             "aria-modal": isMobile.value && isDrawerOpen.value ? "true" : undefined,
-            "aria-labelledby": COMMAND_SIDEBAR_HEADING_ID,
+            "aria-label": isMobile.value ? undefined : "命令列表",
+            "aria-labelledby": isMobile.value ? COMMAND_SIDEBAR_HEADING_ID : undefined,
             "aria-hidden": !enabled.value || (isMobile.value && !isDrawerOpen.value) ? "true" : "false",
             inert: !enabled.value || (isMobile.value && !isDrawerOpen.value) ? "" : undefined,
           },
           [
-            h("div", { class: "command-sidebar-toolbar" }, [
+            isMobile.value ? h("div", { class: "command-sidebar-toolbar" }, [
               h("h2", { id: COMMAND_SIDEBAR_HEADING_ID, class: "command-sidebar-heading" }, "命令"),
               h("span", { class: "command-sidebar-count" }, `${filteredItems.value.length} 项`),
-              isMobile.value
-                ? h(
-                    "button",
-                    {
-                      type: "button",
-                      class: "command-sidebar-close-button",
-                      "aria-label": "关闭命令列表",
-                      onClick: () => setDrawerOpen(false),
-                    },
-                    "关闭"
-                  )
-                : null,
-            ]),
+              h("button", {
+                type: "button",
+                class: "command-sidebar-close-button",
+                "aria-label": "关闭命令列表",
+                onClick: () => setDrawerOpen(false),
+              }, "关闭"),
+            ]) : null,
             h("div", { class: "command-sidebar-controls" }, [
               h("div", { class: "command-sidebar-search" }, [
                 h("span", { class: "command-sidebar-search-icon", "aria-hidden": "true" }),
@@ -604,8 +599,8 @@ export default defineComponent({
                   class: "command-sidebar-input",
                   type: "text",
                   value: keyword.value,
-                  placeholder: "搜索命令或功能",
-                  "aria-label": "搜索命令或功能",
+                  placeholder: "搜索命令",
+                  "aria-label": "搜索命令",
                   autocomplete: "off",
                   spellcheck: "false",
                   onInput: (event: Event) => {

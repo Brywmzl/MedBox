@@ -19,7 +19,7 @@ export default defineUserConfig({
         var theme = localStorage.getItem('vuepress-theme-hope-scheme') || 'auto';
         var isDark = theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         d.setAttribute('data-theme', isDark ? 'dark' : 'light');
-        if (isDark) d.style.backgroundColor = '#17141a';
+        if (isDark) d.style.backgroundColor = '#12010d';
       })();
       `,
     ],
@@ -28,7 +28,7 @@ export default defineUserConfig({
       {},
       `
       .vp-page-title h1 > .icon { width: 48px !important; height: 48px !important; object-fit: contain; }
-      html[data-theme="dark"] { background-color: #17141a !important; }
+      html[data-theme="dark"] { background-color: #12010d !important; }
       @media (max-width: 719px) { .vp-page-title h1 > .icon { width: 36px !important; height: 36px !important; } }
       `,
     ],
