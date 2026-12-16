@@ -19,13 +19,15 @@
   --hero-wordmark-image: url("/MedBox/media/font-brand-light.svg");
   --nav-pill-shell-bg: rgba(255, 255, 255, 0.92);
   --nav-pill-shell-border: rgba(74, 56, 66, 0.12);
-  --nav-pill-shell-shadow: 0 4px 16px rgba(33, 21, 29, 0.045);
+  --nav-pill-shell-shadow: 0 12px 30px rgba(52, 31, 42, 0.08);
   --nav-pill-text: #6a4a5d;
   --nav-pill-hover-bg: rgba(104, 0, 75, 0.04);
   --nav-pill-hover-text: #5d2d48;
   --nav-pill-active-bg: rgba(248, 244, 247, 0.98);
   --nav-pill-active-text: #68004b;
-  --nav-pill-active-shadow: inset 0 -2px 0 rgba(104, 0, 75, 0.68);
+  --nav-pill-active-shadow:
+    0 8px 20px rgba(52, 31, 42, 0.08),
+    inset 0 0 0 1px rgba(104, 0, 75, 0.1);
   --app-scrollbar-thumb: rgba(166, 169, 178, 0.55);
   --app-scrollbar-thumb-hover: rgba(142, 146, 156, 0.72);
   --app-scrollbar-track: rgba(255, 255, 255, 0.28);
@@ -38,16 +40,15 @@
   background: var(--app-page-surface, #17141a);
 }
 
-.vp-project-home {
-  background:
-    radial-gradient(ellipse at 50% 10%, rgba(104, 0, 75, 0.045), transparent 42%),
-    var(--app-page-surface, #f7f6f8);
+.theme-container:has(.vp-project-home) {
+  --app-page-surface: #fff;
+  --bg-color: var(--app-page-surface);
+  --navbar-bg-color: var(--app-page-surface);
+  background: var(--app-page-surface);
 }
 
-[data-theme="dark"] .vp-project-home {
-  background:
-    radial-gradient(ellipse at 50% 10%, rgba(241, 198, 223, 0.06), transparent 44%),
-    var(--app-page-surface, #17141a);
+[data-theme="dark"] .theme-container:has(.vp-project-home) {
+  --app-page-surface: #12010d;
 }
 
 html,
@@ -92,10 +93,10 @@ body {
 
 .vp-project-home {
   .vp-hero-info-wrapper {
-    width: min(100%, 1080px);
-    min-height: 0;
-    margin: 0 auto;
-    padding: clamp(2rem, 7vh, 4rem) 2rem;
+    width: min(1120px, calc(100% - 32px));
+    border: none;
+    border-radius: 0;
+    padding: 2.5rem;
     backdrop-filter: none;
     background: transparent;
     box-shadow: none;
@@ -106,21 +107,21 @@ body {
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 1.4rem;
-    padding-inline-start: 1rem;
-    padding-inline-end: 1rem;
-    transform: none;
+    gap: 1.35rem;
+    padding-inline-start: 2rem;
+    padding-inline-end: 2rem;
+    transform: translateY(-50px);
   }
 
   .vp-hero-image {
-    position: static;
+    position: relative;
     align-self: center;
     width: min(164px, 32vw) !important;
-    top: auto;
-    margin: 0 0 0.35rem !important;
+    top: -100px;
+    margin: -34px 0 calc(-1.35rem) !important;
     pointer-events: none;
     user-select: none;
-    filter: drop-shadow(0 8px 18px rgba(104, 0, 75, 0.1));
+    filter: drop-shadow(0 16px 32px rgba(104, 0, 75, 0.18));
   }
 
   .vp-hero-infos {
@@ -150,7 +151,7 @@ body {
     margin: 0;
     font-size: 1.08rem;
     line-height: 1.85;
-    color: var(--app-light-ink-soft);
+    color: #4f213d;
     text-align: center;
   }
 
@@ -164,17 +165,17 @@ body {
 
   .vp-action {
     margin: 0;
-    border-radius: 10px;
+    border-radius: 999px;
     padding: 0.85rem 1.5rem;
     font-weight: 700;
     box-shadow: none;
     border: 1px solid rgba(104, 0, 75, 0.14);
-    background: var(--app-card-surface, #fff);
+    background: rgba(255, 247, 251, 0.88);
     color: #68004b;
   }
 
   .vp-action.primary {
-    background: #68004b;
+    background: linear-gradient(135deg, rgba(104, 0, 75, 1) 0%, rgba(143, 36, 95, 1) 100%);
     border-color: rgba(104, 0, 75, 0.2);
     color: #fff8fc;
   }
@@ -964,6 +965,7 @@ html.has-command-sidebar .theme-container .vp-page {
   }
 
   .vp-project-home .vp-hero-info {
+    transform: none;
     gap: 1.15rem;
     padding-inline: 0;
   }
@@ -1073,8 +1075,8 @@ html.has-command-sidebar .theme-container .vp-page {
 
 [data-theme="dark"] .vp-nav-links {
   border-color: rgba(241, 198, 223, 0.08);
-  background: rgba(28, 24, 31, 0.94);
-  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.18);
+  background: rgba(20, 13, 18, 0.88);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.22);
 }
 
 [data-theme="dark"] .vp-nav-links .nav-link {
@@ -1088,9 +1090,11 @@ html.has-command-sidebar .theme-container .vp-page {
 
 [data-theme="dark"] .vp-nav-links .nav-link.active,
 [data-theme="dark"] .vp-nav-links .nav-link.active:hover {
-  background: rgba(241, 198, 223, 0.08);
+  background: rgba(43, 27, 37, 0.96);
   color: #fff7fb;
-  box-shadow: inset 0 -2px 0 rgba(241, 198, 223, 0.68);
+  box-shadow:
+    0 10px 20px rgba(0, 0, 0, 0.2),
+    inset 0 0 0 1px rgba(241, 198, 223, 0.12);
 }
 
 [data-theme="dark"] #appearance-switch {
@@ -1275,8 +1279,8 @@ html.has-command-sidebar .theme-container .vp-page {
   }
 
   .vp-action {
-    background: var(--app-card-surface);
-    border-color: var(--app-card-border);
+    background: rgba(104, 0, 75, 0.18);
+    border-color: rgba(241, 198, 223, 0.12);
     color: #f4d9ea;
   }
 }

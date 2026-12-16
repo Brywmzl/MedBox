@@ -1,19 +1,18 @@
 ---
-title: 首页
 home: true
-heroFullScreen: false
+heroFullScreen: true
 heroText: MedBox
-tagline: Rhino 实用插件与 Grasshopper 组件
+tagline: MedBox is a Rhino utility plugin and GH component.
 heroImage: /media/svgs/logo.svg
 heroImageDark: /media/svgs/logo-dark.svg
 heroImageStyle:
   width: 164px
 actions:
-  - text: 浏览命令
+  - text: Guide
     link: ./guide/
     type: primary
 
-  - text: 查看版本
+  - text: Releases
     link: https://github.com/Brywmzl/MedBox/releases
 
 copyright: false
