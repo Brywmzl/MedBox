@@ -6,51 +6,19 @@ import PageTitleEnhancer from "./theme/components/PageTitleEnhancer";
 
 const HopeLayout = hopeThemeClientConfig.layouts?.Layout;
 
-const setupServiceWorkerUpdates = (): void => {
-  if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
-    return;
+// The PWA plugin reloads controlled tabs on controllerchange. Skip the extra
+// reload on first install and only check the worker registered for MedBox.
+const setupServiceWorkerUpdates = async (): Promise<void> => {
+  if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (registration?.scope === new URL("/MedBox/", location.origin).href) {
+      await registration.update();
+    }
+  } catch (error) {
+    console.warn("MedBox 更新检查失败", error);
   }
-
-  let hasReloaded = false;
-
-  const activateWaitingWorker = (worker: ServiceWorker | null | undefined): void => {
-    if (worker?.state === "installed") {
-      worker.postMessage({ type: "SKIP_WAITING" });
-    }
-  };
-
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (hasReloaded) {
-      return;
-    }
-
-    hasReloaded = true;
-    window.location.reload();
-  });
-
-  void navigator.serviceWorker.getRegistration().then((registration) => {
-    if (!registration) {
-      return;
-    }
-
-    activateWaitingWorker(registration.waiting);
-
-    registration.addEventListener("updatefound", () => {
-      const worker = registration.installing;
-
-      if (!worker) {
-        return;
-      }
-
-      worker.addEventListener("statechange", () => {
-        if (worker.state === "installed" && navigator.serviceWorker.controller) {
-          activateWaitingWorker(worker);
-        }
-      });
-    });
-
-    void registration.update();
-  });
 };
 
 const RouteAwareCommandSidebar = defineComponent({
@@ -73,7 +41,7 @@ const RouteAwareLayout = defineComponent({
 
 export default defineClientConfig({
   setup() {
-    setupServiceWorkerUpdates();
+    void setupServiceWorkerUpdates();
   },
   rootComponents: [
     () => h(RouteAwareCommandSidebar),

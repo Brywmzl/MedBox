@@ -853,6 +853,8 @@ html.is-resizing-command-sidebar body {
   }
 
   .command-sidebar-open-icon {
+    width: 1em;
+    height: 1em;
     color: #68004b;
     font-size: 1rem;
     line-height: 1;
@@ -887,7 +889,7 @@ html.is-resizing-command-sidebar body {
     transition: transform 0.26s ease, visibility 0.26s ease;
   }
 
-  .command-sidebar-panel.is-collapsed {
+  .command-sidebar-panel:not(.is-drawer-open) {
     opacity: 1;
     visibility: hidden;
     pointer-events: none;
@@ -896,10 +898,6 @@ html.is-resizing-command-sidebar body {
 
   .command-sidebar-panel.is-hidden {
     display: none;
-  }
-
-  .command-sidebar-panel.is-collapsed[aria-hidden="true"] {
-    visibility: hidden;
   }
 
   .command-sidebar-toolbar {
@@ -1156,6 +1154,14 @@ html.has-command-sidebar .theme-container .vp-page {
 
 [data-theme="dark"] .command-sidebar-panel {
   border-right-color: rgba(241, 198, 223, 0.08);
+}
+
+[data-theme="dark"] .command-sidebar-heading {
+  color: #f4d9ea;
+}
+
+[data-theme="dark"] .command-sidebar-count {
+  color: rgba(244, 217, 234, 0.76);
 }
 
 [data-theme="dark"] .command-sidebar-search {

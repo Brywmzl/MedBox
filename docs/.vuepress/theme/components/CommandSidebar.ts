@@ -193,12 +193,8 @@ export default defineComponent({
     const panelElement = ref<HTMLElement | null>(null);
     const searchElement = ref<HTMLInputElement | null>(null);
     const openButtonElement = ref<HTMLButtonElement | null>(null);
-    const isMobile = ref(
-      typeof window !== "undefined" &&
-        (typeof window.matchMedia === "function"
-          ? window.matchMedia(COMMAND_SIDEBAR_MOBILE_QUERY).matches
-          : window.innerWidth <= 959)
-    );
+    // Match the server markup until handleMobileChange runs on mount.
+    const isMobile = ref(false);
     const isDrawerOpen = ref(false);
     const isResizing = ref(false);
     const copiedCommand = ref("");

@@ -120,13 +120,8 @@ export default hopeTheme({
     pwa: {
       favicon: "/favicon.ico",
       generateSWConfig: {
-        // Keep optional commands and images out of the install transaction.
-        globPatterns: [
-          "assets/{app-*,index-*,index.html-*,plugin-vue_export-helper-*}.js",
-          "assets/style-*.css",
-          "media/svgs/{logo,logo-dark,font}.svg",
-          "media/font-brand-*.svg",
-        ],
+        // An update must activate even if a CDN edge is missing an asset.
+        globPatterns: [],
         inlineWorkboxRuntime: true,
         skipWaiting: true,
         runtimeCaching: [
@@ -134,9 +129,17 @@ export default hopeTheme({
             urlPattern: ({ sameOrigin, url }) =>
               sameOrigin &&
               !url.search &&
-              (url.pathname === "/MedBox/" || url.pathname === "/MedBox/index.html"),
+              (url.pathname === "/MedBox/" ||
+                url.pathname === "/MedBox/index.html" ||
+                url.pathname.startsWith("/MedBox/guide/")),
             handler: "NetworkFirst",
-            options: { cacheName: "medbox-home" },
+            options: {
+              cacheName: "medbox-home",
+              plugins: [{
+                // Workbox ignores fetchOptions for browser navigations.
+                requestWillFetch: async ({ request }) => new Request(request, { cache: "no-cache" }),
+              }],
+            },
           },
           {
             urlPattern: ({ sameOrigin, url }) =>
