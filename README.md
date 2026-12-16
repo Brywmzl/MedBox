@@ -8,10 +8,10 @@ MedBox Rhino 实用插件 & GH 组件的在线文档站点。
 
 ## 快速开始
 
-网站源码在 `codex/source` 分支。换电脑时可以直接克隆这个分支。
+网站源码在 `pages-source` 分支。换电脑时可以直接克隆这个分支。
 
 ```bash
-git clone --branch codex/source --single-branch https://github.com/Brywmzl/MedBox.git
+git clone --branch pages-source --single-branch https://github.com/Brywmzl/MedBox.git
 cd MedBox
 
 # 安装依赖
@@ -117,7 +117,7 @@ tag:                                       # 分类标签（用于侧栏筛选�
 
 ## 发布
 
-先把源码改动提交并推送到 `codex/source`。将账号主页仓库 `Brywmzl.github.io` 克隆到本地后，在 MedBox 项目根目录执行以下命令。
+先把源码改动提交并推送到 `pages-source`。将账号主页仓库 `Brywmzl.github.io` 克隆到本地后，在 MedBox 项目根目录执行以下命令。
 
 ```powershell
 .\publish-to-homepage.ps1 -HomepageRepo "C:\path\to\Brywmzl.github.io"
