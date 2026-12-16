@@ -120,11 +120,14 @@ export default hopeTheme({
     pwa: {
       favicon: "/favicon.ico",
       generateSWConfig: {
-        // The plugin's default patterns include index.html even with cacheHTML disabled.
+        // Keep optional commands and images out of the install transaction.
         globPatterns: [
-          "**/*.{js,css,svg,woff,woff2,eot,ttf,otf,png,jpg,jpeg,bmp,gif,webp}",
-          "404.html",
+          "assets/{app-*,index-*,index.html-*,plugin-vue_export-helper-*}.js",
+          "assets/style-*.css",
+          "media/svgs/{logo,logo-dark,font}.svg",
+          "media/font-brand-*.svg",
         ],
+        inlineWorkboxRuntime: true,
         skipWaiting: true,
         runtimeCaching: [
           {
@@ -134,6 +137,16 @@ export default hopeTheme({
               (url.pathname === "/MedBox/" || url.pathname === "/MedBox/index.html"),
             handler: "NetworkFirst",
             options: { cacheName: "medbox-home" },
+          },
+          {
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin &&
+              (url.pathname.startsWith("/MedBox/assets/") || url.pathname.startsWith("/MedBox/media/")),
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "medbox-assets",
+              expiration: { maxEntries: 350 },
+            },
           },
         ],
       },
