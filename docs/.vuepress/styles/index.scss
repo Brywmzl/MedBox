@@ -155,12 +155,29 @@ body,
     border: 1px solid rgba(104, 0, 75, 0.14);
     background: rgba(255, 247, 251, 0.88);
     color: #68004b;
+    transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
   }
 
   .vp-action.primary {
-    background: linear-gradient(135deg, rgba(104, 0, 75, 1) 0%, rgba(143, 36, 95, 1) 100%);
+    background: linear-gradient(135deg, transparent, #8f245f) #68004b;
     border-color: rgba(104, 0, 75, 0.2);
     color: #fff8fc;
+
+    &:is(:hover, :focus-visible) {
+      background-color: var(--theme-color-light);
+    }
+  }
+
+  .vp-action:is(:hover, :focus-visible) {
+    background-color: var(--bg-color-tertiary);
+    border-color: rgba(104, 0, 75, 0.32);
+    box-shadow: 0 6px 16px rgba(104, 0, 75, 0.16);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .vp-action:hover {
+      transform: translateY(-2px);
+    }
   }
 }
 
@@ -440,7 +457,11 @@ body,
   gap: 8px;
   min-height: 0;
   overflow-y: auto;
+  // Keep the hover lift inside the scrollport without moving the cards.
+  margin-block: -4px;
+  padding-block: 4px;
   padding-right: 4px;
+  scroll-padding-block: 4px;
   overscroll-behavior: contain;
 }
 
@@ -1253,6 +1274,13 @@ html.has-command-sidebar .theme-container .vp-page {
     background: rgba(104, 0, 75, 0.18);
     border-color: rgba(241, 198, 223, 0.12);
     color: #f4d9ea;
+
+    &:is(:hover, :focus-visible) {
+      background-color: var(--bg-color-tertiary);
+      border-color: rgba(241, 198, 223, 0.4);
+      color: #fff7fb;
+      box-shadow: 0 6px 18px rgba(216, 126, 173, 0.16);
+    }
   }
 }
 
