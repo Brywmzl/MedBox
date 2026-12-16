@@ -2,7 +2,7 @@
 
 MedBox Rhino 实用插件 & GH 组件的在线文档站点。
 
-**在线地址**：[https://brywmzl.github.io/MedBox/](https://brywmzl.github.io/MedBox/)
+**在线地址**：[https://brywmzl.com/MedBox/](https://brywmzl.com/MedBox/)
 
 ---
 
@@ -110,28 +110,15 @@ tag:                                       # 分类标签（用于侧栏筛选�
 
 ---
 
-## 发布到 GitHub Pages
+## 发布
 
-### 自动发布（推荐）
+站点统一发布在账号主页仓库 `Brywmzl.github.io` 的 `MedBox/` 目录。将主页仓库克隆到本地后，在 MedBox 项目根目录执行：
 
-项目已配置 GitHub Actions（`.github/workflows/gh_pages.yml`），**推送到 `main` 分支即自动构建并部署**：
-
-```bash
-git add .
-git commit -m "docs: add B_YourCommand"
-git push origin main
+```powershell
+.\publish-to-homepage.ps1 -HomepageRepo "C:\path\to\Brywmzl.github.io"
 ```
 
-推送后约 2 分钟，更新会自动生效。
-
-### 手动发布
-
-如需手动部署，可执行项目根目录的 `deploy.sh`：
-
-```bash
-pnpm docs:build
-bash deploy.sh
-```
+脚本会构建文档、同步生成文件到主页仓库的 `MedBox/`，再提交并推送 `master` 分支。只修改文档时，先提交到 MedBox 的 `main` 分支，再运行发布脚本。
 
 ---
 
@@ -150,7 +137,7 @@ MedBox/
 │       ├── styles/index.scss           # 自定义样式
 │       ├── public/media/svgs/          # 命令图标 (SVG)
 │       └── theme/components/           # 自定义组件
-├── .github/workflows/gh_pages.yml      # 自动部署工作流
+├── publish-to-homepage.ps1             # 发布到账号主页仓库
 ├── package.json
 └── pnpm-lock.yaml
 ```

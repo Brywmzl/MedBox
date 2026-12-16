@@ -319,11 +319,6 @@ body {
 }
 
 
-// 当出现多个图标叠放时（如主题自带图标与插件冲突），仅显示最后一个
-#appearance-switch .icon:not(:last-child) {
-  display: none !important;
-}
-
 .vp-sidebar-heading .icon,
 .vp-sidebar-title + .vp-arrow,
 .vp-sidebar-group .icon {
