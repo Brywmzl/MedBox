@@ -117,11 +117,26 @@ export default hopeTheme({
       vPre: true,
     },
 
-    // uncomment these if you want a pwa
     pwa: {
       favicon: "/favicon.ico",
-      cacheHTML: false,
-      cachePic: true,
+      generateSWConfig: {
+        // The plugin's default patterns include index.html even with cacheHTML disabled.
+        globPatterns: [
+          "**/*.{js,css,svg,woff,woff2,eot,ttf,otf,png,jpg,jpeg,bmp,gif,webp}",
+          "404.html",
+        ],
+        skipWaiting: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin &&
+              !url.search &&
+              (url.pathname === "/MedBox/" || url.pathname === "/MedBox/index.html"),
+            handler: "NetworkFirst",
+            options: { cacheName: "medbox-home" },
+          },
+        ],
+      },
       appendBase: true,
       apple: {
         icon: "/assets/icon/apple-touch-icon.png",
