@@ -7,28 +7,37 @@ $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $homepagePath = (Resolve-Path -LiteralPath $HomepageRepo).Path
 
+function Invoke-RepoGit([string]$Repository) {
+  & git -C $Repository @args
+  if ($LASTEXITCODE -ne 0) {
+    throw "Git $($args[0]) failed in $Repository."
+  }
+}
+
 if (-not (Test-Path -LiteralPath (Join-Path $homepagePath ".git"))) {
   throw "HomepageRepo must point to a Git checkout."
 }
 
-$remote = ((& git -C $homepagePath remote get-url origin) -join "").Trim()
-if ($LASTEXITCODE -ne 0 -or $remote -notin @("https://github.com/Brywmzl/Brywmzl.github.io", "https://github.com/Brywmzl/Brywmzl.github.io.git", "git@github.com:Brywmzl/Brywmzl.github.io", "git@github.com:Brywmzl/Brywmzl.github.io.git")) {
+$projectRemote = Invoke-RepoGit $projectRoot remote get-url --push origin
+if ($projectRemote -notmatch '^(https://github[.]com/|git@github[.]com:)Brywmzl/MedBox([.]git)?$') {
+  throw "The cache belongs in Brywmzl/MedBox."
+}
+$remote = Invoke-RepoGit $homepagePath remote get-url --push origin
+if ($remote -notmatch '^(https://github[.]com/|git@github[.]com:)Brywmzl/Brywmzl[.]github[.]io([.]git)?$') {
   throw "HomepageRepo origin must be Brywmzl/Brywmzl.github.io."
 }
 
-$branch = ((& git -C $homepagePath branch --show-current) -join "").Trim()
-if ($LASTEXITCODE -ne 0 -or $branch -ne "master") {
+if ((Invoke-RepoGit $homepagePath branch --show-current) -ne "master") {
   throw "Check out the homepage repository's master branch before publishing."
 }
 
-& git -C $homepagePath diff --cached --quiet
-if ($LASTEXITCODE -ne 0) {
-  throw "The homepage repository has staged changes. Commit or unstage them before publishing."
-}
+# A single-branch source clone does not fetch gh-pages by default.
+Invoke-RepoGit $projectRoot fetch --no-tags origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
+$cacheParent = Invoke-RepoGit $projectRoot rev-parse refs/remotes/origin/gh-pages
 
 Push-Location $projectRoot
 try {
-  & pnpm docs:build
+  & pnpm docs:build --clean-temp --clean-cache
   if ($LASTEXITCODE -ne 0) {
     throw "MedBox documentation build failed."
   }
@@ -43,37 +52,39 @@ if (-not (Test-Path -LiteralPath (Join-Path $buildPath "index.html"))) {
 }
 
 $destinationPath = Join-Path $homepagePath "MedBox"
-if ((Test-Path -LiteralPath $destinationPath) -and -not (Get-Item -LiteralPath $destinationPath).PSIsContainer) {
-  throw "HomepageRepo/MedBox exists as a file."
+if (Test-Path -LiteralPath $destinationPath) {
+  $destination = Get-Item -LiteralPath $destinationPath -Force
+  if (-not $destination.PSIsContainer -or ($destination.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    throw "HomepageRepo/MedBox must be a regular directory."
+  }
+}
+if (Invoke-RepoGit $homepagePath status --porcelain --ignored -- MedBox) {
+  throw "There are local edits in HomepageRepo/MedBox. Save them before replacing the directory."
 }
 
-& robocopy $buildPath $destinationPath /MIR /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
+& robocopy $buildPath $destinationPath /MIR /XJ /IS /IT /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
 if ($LASTEXITCODE -gt 7) {
   throw "Could not synchronize the MedBox build into HomepageRepo/MedBox."
 }
 
-& git -C $homepagePath add -- MedBox
-if ($LASTEXITCODE -ne 0) {
-  throw "Could not stage the MedBox files."
+Invoke-RepoGit $homepagePath add -A -- MedBox
+if (Invoke-RepoGit $homepagePath diff --cached --name-only -- MedBox) {
+  Invoke-RepoGit $homepagePath commit --quiet --only -m "docs: publish MedBox to homepage" -- MedBox
 }
 
-& git -C $homepagePath diff --cached --quiet -- MedBox
-if ($LASTEXITCODE -eq 0) {
-  Write-Output "The homepage already has the current MedBox build."
-  exit 0
-}
-if ($LASTEXITCODE -ne 1) {
-  throw "Could not inspect the staged MedBox changes."
-}
-
-& git -C $homepagePath commit -m "docs: publish MedBox to homepage"
-if ($LASTEXITCODE -ne 0) {
-  throw "Could not commit the MedBox build."
+# Copy just the published subtree, keeping both repositories' histories separate.
+$release = Invoke-RepoGit $homepagePath rev-parse HEAD
+$tree = Invoke-RepoGit $homepagePath rev-parse "${release}:MedBox"
+$cacheTree = Invoke-RepoGit $projectRoot rev-parse "${cacheParent}^{tree}"
+if ($tree -ne $cacheTree) {
+  Invoke-RepoGit $projectRoot fetch --no-tags --no-write-fetch-head $homepagePath $tree
+  $cacheCommit = Invoke-RepoGit $projectRoot commit-tree $tree -p $cacheParent -m "Cache MedBox from homepage $release"
 }
 
-& git -C $homepagePath push origin master
-if ($LASTEXITCODE -ne 0) {
-  throw "Could not push the homepage update. The local commit is preserved for retry."
+# Retry a previous push even when this build produced the same files.
+Invoke-RepoGit $homepagePath push origin "${release}:refs/heads/master"
+if ($tree -ne $cacheTree) {
+  Invoke-RepoGit $projectRoot push origin "${cacheCommit}:refs/heads/gh-pages"
 }
 
-Write-Output "MedBox was pushed to Brywmzl.github.io/MedBox."
+Write-Output "Brywmzl.github.io/MedBox and MedBox gh-pages share tree $tree."

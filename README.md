@@ -8,9 +8,14 @@ MedBox Rhino 实用插件 & GH 组件的在线文档站点。
 
 ## 快速开始
 
+网站源码在 `codex/source` 分支。换电脑时可以直接克隆这个分支。
+
 ```bash
+git clone --branch codex/source --single-branch https://github.com/Brywmzl/MedBox.git
+cd MedBox
+
 # 安装依赖
-pnpm install
+pnpm install --frozen-lockfile
 
 # 本地开发（热更新）
 pnpm docs:dev
@@ -112,13 +117,13 @@ tag:                                       # 分类标签（用于侧栏筛选�
 
 ## 发布
 
-站点统一发布在账号主页仓库 `Brywmzl.github.io` 的 `MedBox/` 目录。将主页仓库克隆到本地后，在 MedBox 项目根目录执行：
+先把源码改动提交并推送到 `codex/source`。将账号主页仓库 `Brywmzl.github.io` 克隆到本地后，在 MedBox 项目根目录执行以下命令。
 
 ```powershell
 .\publish-to-homepage.ps1 -HomepageRepo "C:\path\to\Brywmzl.github.io"
 ```
 
-脚本会构建文档、同步生成文件到主页仓库的 `MedBox/`，再提交并推送 `master` 分支。只修改文档时，先提交到 MedBox 的 `main` 分支，再运行发布脚本。
+脚本构建一次，将整套静态文件同步到账号主页 `master` 分支的 `MedBox/` 目录，并将同一份文件缓存到本仓库的 `gh-pages` 分支。
 
 ---
 
