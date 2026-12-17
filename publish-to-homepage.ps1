@@ -27,8 +27,27 @@ if ($remote -notmatch '^(https://github[.]com/|git@github[.]com:)Brywmzl/Brywmzl
   throw "HomepageRepo origin must be Brywmzl/Brywmzl.github.io."
 }
 
-if ((Invoke-RepoGit $homepagePath branch --show-current) -ne "master") {
-  throw "Check out the homepage repository's master branch before publishing."
+if ((Invoke-RepoGit $homepagePath branch --show-current) -ne "gh-pages") {
+  throw "Check out the homepage repository's gh-pages branch before publishing."
+}
+if (Invoke-RepoGit $homepagePath status --porcelain --ignored) {
+  throw "Save local changes in the homepage checkout before publishing."
+}
+
+# Hexo also publishes to this branch. Never merge divergent histories.
+Invoke-RepoGit $homepagePath fetch --no-tags origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
+$homepageTip = Invoke-RepoGit $homepagePath rev-parse refs/remotes/origin/gh-pages
+Invoke-RepoGit $homepagePath merge --ff-only --no-overwrite-ignore $homepageTip
+
+# A failed push may have left MedBox releases ahead of the remote.
+$releaseMessage = "docs: publish MedBox to homepage"
+if ((Invoke-RepoGit $homepagePath rev-parse HEAD) -ne $homepageTip) {
+  $pending = "$homepageTip..HEAD"
+  $subjects = Invoke-RepoGit $homepagePath log --format=%s $pending
+  if (($subjects -cne $releaseMessage) -or
+      (Invoke-RepoGit $homepagePath rev-list --max-count=1 $pending '--' . ':(exclude)MedBox/')) {
+    throw "Resolve unrelated unpushed commits in the homepage checkout before publishing."
+  }
 }
 
 # A single-branch source clone does not fetch gh-pages by default.
@@ -58,7 +77,7 @@ if (Test-Path -LiteralPath $destinationPath) {
     throw "HomepageRepo/MedBox must be a regular directory."
   }
 }
-if (Invoke-RepoGit $homepagePath status --porcelain --ignored -- MedBox) {
+if (Invoke-RepoGit $homepagePath status --porcelain --ignored '--' MedBox) {
   throw "There are local edits in HomepageRepo/MedBox. Save them before replacing the directory."
 }
 
@@ -67,9 +86,9 @@ if ($LASTEXITCODE -gt 7) {
   throw "Could not synchronize the MedBox build into HomepageRepo/MedBox."
 }
 
-Invoke-RepoGit $homepagePath add -A -- MedBox
-if (Invoke-RepoGit $homepagePath diff --cached --name-only -- MedBox) {
-  Invoke-RepoGit $homepagePath commit --quiet --only -m "docs: publish MedBox to homepage" -- MedBox
+Invoke-RepoGit $homepagePath add -A '--' MedBox
+if (Invoke-RepoGit $homepagePath diff --cached --name-only '--' MedBox) {
+  Invoke-RepoGit $homepagePath commit --quiet --only -m $releaseMessage '--' MedBox
 }
 
 # Copy just the published subtree, keeping both repositories' histories separate.
@@ -82,7 +101,7 @@ if ($tree -ne $cacheTree) {
 }
 
 # Retry a previous push even when this build produced the same files.
-Invoke-RepoGit $homepagePath push origin "${release}:refs/heads/master"
+Invoke-RepoGit $homepagePath push origin "${release}:refs/heads/gh-pages"
 if ($tree -ne $cacheTree) {
   Invoke-RepoGit $projectRoot push origin "${cacheCommit}:refs/heads/gh-pages"
 }

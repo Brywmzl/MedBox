@@ -117,13 +117,21 @@ tag:                                       # 分类标签（用于侧栏筛选�
 
 ## 发布
 
-先把源码改动提交并推送到 `pages-source`。将账号主页仓库 `Brywmzl.github.io` 克隆到本地后，在 MedBox 项目根目录执行以下命令。
+先把 MedBox 源码改动提交并推送到本仓库的 `pages-source`。首次发布时，将博客主站 `Brywmzl.github.io` 的 `gh-pages` 分支克隆到独立的发布目录，与 Hexo 源码目录分开。
 
 ```powershell
-.\publish-to-homepage.ps1 -HomepageRepo "C:\path\to\Brywmzl.github.io"
+git clone --branch gh-pages --single-branch https://github.com/Brywmzl/Brywmzl.github.io.git "D:\Github\Brywmzl.github.io-site"
 ```
 
-脚本构建一次，将整套静态文件同步到账号主页 `master` 分支的 `MedBox/` 目录，并将同一份文件缓存到本仓库的 `gh-pages` 分支。
+每次发布时，在 MedBox 项目根目录执行以下命令。
+
+```powershell
+.\publish-to-homepage.ps1 -HomepageRepo "D:\Github\Brywmzl.github.io-site"
+```
+
+脚本先将发布目录快进到主站最新的 `gh-pages`，再构建一次，只更新主站的 `MedBox/` 目录。博客和 `CNAME` 会保留，同一份 MedBox 静态文件也会缓存到本仓库的 `gh-pages` 分支。
+
+如果发布目录有本地修改、其他未推送的提交，或分支历史已分叉，脚本会停止。网络中断后可重新运行脚本，重试上次的 MedBox 发布或缓存推送。
 
 ---
 
