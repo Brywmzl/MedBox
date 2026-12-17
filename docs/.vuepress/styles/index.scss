@@ -192,6 +192,8 @@ body,
   position: sticky;
   top: 0;
   z-index: 60;
+  // Let a classic scrollbar occupy the end padding, not the navigation area.
+  padding-inline-end: max(0px, calc(var(--navbar-horizontal-padding) + 100% - 100vw));
   border-bottom: none !important;
   box-shadow: none !important;
 }
@@ -349,10 +351,10 @@ html[data-theme="dark"] #appearance-switch > .dark-icon {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  box-sizing: border-box;
   width: var(--command-sidebar-width);
   padding: 16px 18px 14px 14px;
   background: var(--bg-color);
-  border-right: 1px solid rgba(104, 0, 75, 0.08);
   overflow: hidden;
   contain: layout paint;
   transition: transform 0.24s ease, opacity 0.24s ease, box-shadow 0.24s ease, visibility 0.24s ease;
@@ -479,28 +481,17 @@ html[data-theme="dark"] #appearance-switch > .dark-icon {
   top: 0;
   right: 0;
   bottom: 0;
+  box-sizing: border-box;
   width: 14px;
+  border-right: 1px solid rgba(104, 0, 75, 0.12);
   cursor: col-resize;
   touch-action: none;
+  transition: border-color 0.2s ease;
 }
 
-.command-sidebar-resize-handle::before {
-  content: "";
-  position: absolute;
-  top: 14px;
-  bottom: 14px;
-  left: 6px;
-  width: 2px;
-  border-radius: 999px;
-  background: rgba(104, 0, 75, 0.12);
-  opacity: 0.72;
-  transition: background-color 0.2s ease, opacity 0.2s ease;
-}
-
-.command-sidebar-resize-handle:hover::before,
-.command-sidebar-resize-handle.active::before {
-  background: rgba(104, 0, 75, 0.28);
-  opacity: 1;
+.command-sidebar-resize-handle:hover,
+.command-sidebar-resize-handle.active {
+  border-right-color: rgba(104, 0, 75, 0.45);
 }
 
 .command-sidebar-item {
@@ -874,7 +865,6 @@ html.is-resizing-command-sidebar body {
   .command-sidebar-panel {
     top: 0;
     z-index: 180;
-    box-sizing: border-box;
     width: min(420px, calc(100vw - 40px));
     gap: 14px;
     padding: calc(var(--navbar-height) + 16px) 16px 18px;
@@ -1044,7 +1034,7 @@ html.has-command-sidebar .theme-container .vp-page {
 
 @media (max-width: 419px) {
   .vp-navbar {
-    padding-inline: 0.65rem;
+    --navbar-horizontal-padding: 0.75rem;
   }
 
   .vp-brand {
@@ -1250,13 +1240,13 @@ html[data-theme="dark"] #appearance-switch {
   background: var(--app-card-surface);
 }
 
-[data-theme="dark"] .command-sidebar-resize-handle::before {
-  background: transparent;
+[data-theme="dark"] .command-sidebar-resize-handle {
+  border-right-color: rgba(241, 198, 223, 0.12);
 }
 
-[data-theme="dark"] .command-sidebar-resize-handle:hover::before,
-[data-theme="dark"] .command-sidebar-resize-handle.active::before {
-  background: rgba(241, 198, 223, 0.34);
+[data-theme="dark"] .command-sidebar-resize-handle:hover,
+[data-theme="dark"] .command-sidebar-resize-handle.active {
+  border-right-color: rgba(241, 198, 223, 0.45);
 }
 
 [data-theme="dark"] .command-sidebar-empty {

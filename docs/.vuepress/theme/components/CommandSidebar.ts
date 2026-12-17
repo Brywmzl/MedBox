@@ -130,7 +130,7 @@ const resolveSidebarWidthBounds = (): { min: number; max: number } => {
 const clampSidebarWidth = (value: number): number => {
   const { min, max } = resolveSidebarWidthBounds();
 
-  return Math.min(max, Math.max(min, Math.round(value)));
+  return Math.min(max, Math.max(min, value));
 };
 
 const restoreSidebarState = (): void => {
@@ -349,36 +349,38 @@ export default defineComponent({
       });
     };
 
-    const updateSidebarWidth = (clientX: number): void => {
-      sidebarWidth.value = clampSidebarWidth(clientX);
-    };
-
     const handleResizeStart = (event: PointerEvent): void => {
-      if (typeof window === "undefined" || event.button !== 0 || isMobile.value) return;
+      const panel = panelElement.value;
+      if (!panel || event.button !== 0 || isMobile.value || isResizing.value) return;
 
       event.preventDefault();
+      const { clientX: startX, pointerId } = event;
+      const startWidth = panel.getBoundingClientRect().width;
+      const previousWidth = sidebarWidth.value;
       isResizing.value = true;
       document.documentElement.classList.add(COMMAND_SIDEBAR_RESIZING_CLASS);
 
       const handlePointerMove = (moveEvent: PointerEvent): void => {
-        updateSidebarWidth(moveEvent.clientX);
+        if (moveEvent.pointerId !== pointerId) return;
+        const delta = moveEvent.clientX - startX;
+        sidebarWidth.value = delta === 0 ? previousWidth : clampSidebarWidth(startWidth + delta);
       };
 
-      const handlePointerUp = (): void => {
-        stopResize();
+      const handlePointerUp = (endEvent: PointerEvent): void => {
+        if (endEvent.pointerId === pointerId) stopResize();
       };
 
       removeResizeListeners = () => {
         window.removeEventListener("pointermove", handlePointerMove);
         window.removeEventListener("pointerup", handlePointerUp);
         window.removeEventListener("pointercancel", handlePointerUp);
+        window.removeEventListener("blur", stopResize);
       };
 
       window.addEventListener("pointermove", handlePointerMove);
       window.addEventListener("pointerup", handlePointerUp);
       window.addEventListener("pointercancel", handlePointerUp);
-
-      updateSidebarWidth(event.clientX);
+      window.addEventListener("blur", stopResize);
     };
 
     const handleWindowResize = (): void => {
