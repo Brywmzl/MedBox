@@ -941,6 +941,15 @@ html.has-command-sidebar .theme-container .vp-page {
   padding-top: var(--navbar-height) !important;
 }
 
+@media (min-width: 960px) {
+  html.has-command-sidebar .theme-container .vp-footer-wrapper {
+    z-index: auto;
+    margin-top: 0;
+    margin-inline-start: var(--command-sidebar-width);
+    padding-inline: 2rem;
+  }
+}
+
 @media (max-width: 719px) {
   .command-sidebar-mobile-toolbar:not(.is-hidden) {
     top: calc(var(--navbar-mobile-height) + 10px);
