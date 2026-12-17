@@ -11,19 +11,6 @@ export default defineUserConfig({
 
   head: [
     [
-      "script",
-      {},
-      `
-      (function() {
-        var d = document.documentElement;
-        var theme = localStorage.getItem('vuepress-theme-hope-scheme') || 'auto';
-        var isDark = theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        d.setAttribute('data-theme', isDark ? 'dark' : 'light');
-        if (isDark) d.style.backgroundColor = '#12010d';
-      })();
-      `,
-    ],
-    [
       "style",
       {},
       `

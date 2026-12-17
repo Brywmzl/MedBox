@@ -6,6 +6,20 @@ import PageTitleEnhancer from "./theme/components/PageTitleEnhancer";
 
 const HopeLayout = hopeThemeClientConfig.layouts?.Layout;
 
+// Hope's two-state toggle needs a concrete mode before its enhance hook runs.
+if (typeof window !== "undefined") {
+  const key = "vuepress-theme-hope-scheme";
+  try {
+    const mode = localStorage.getItem(key);
+    if (mode !== "light" && mode !== "dark") {
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      localStorage.setItem(key, prefersDark ? "dark" : "light");
+    }
+  } catch {
+    // Keep the in-memory toggle available when storage is blocked.
+  }
+}
+
 // The PWA plugin reloads controlled tabs on controllerchange. Skip the extra
 // reload on first install and only check the worker registered for MedBox.
 const setupServiceWorkerUpdates = async (): Promise<void> => {

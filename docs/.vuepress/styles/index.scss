@@ -149,7 +149,7 @@ body,
   .vp-action {
     margin: 0;
     border-radius: 999px;
-    padding: 0.85rem 1.5rem;
+    padding: 0.95rem 1.5rem 0.75rem;
     font-weight: 700;
     box-shadow: none;
     border: 1px solid rgba(104, 0, 75, 0.14);
@@ -305,20 +305,29 @@ body,
 }
 
 #appearance-switch {
-  display: flex !important;
+  display: flex;
   align-items: center;
   justify-content: center;
-  color: #3f3f3f;
   width: 2rem;
   height: 2rem;
-  overflow: hidden;
+  padding: 0;
+  color: #3f3f3f;
 }
 
-#appearance-switch .icon {
-  width: 1.25rem !important;
-  height: 1.25rem !important;
+// Hope renders all three icons with inline display styles before hydration.
+#appearance-switch > .icon {
+  display: none !important;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  fill: currentColor;
 }
 
+html:not([data-theme="dark"]) #appearance-switch > .light-icon,
+html[data-theme="dark"] #appearance-switch > .dark-icon {
+  display: block !important;
+}
 
 .vp-sidebar-heading .icon,
 .vp-sidebar-title + .vp-arrow,
@@ -976,6 +985,10 @@ html.has-command-sidebar .theme-container .vp-page {
   .vp-project-home .vp-actions {
     margin-top: 0.15rem;
   }
+
+  .vp-project-home .vp-action {
+    padding-block: 0.85rem;
+  }
 }
 
 @media (max-width: 959px) {
@@ -1089,8 +1102,12 @@ html.has-command-sidebar .theme-container .vp-page {
     inset 0 0 0 1px rgba(241, 198, 223, 0.12);
 }
 
-[data-theme="dark"] #appearance-switch {
+html[data-theme="dark"] #appearance-switch {
   color: #f4d9ea;
+
+  &:is(:hover, :focus-visible) {
+    color: #fff7fb;
+  }
 }
 
 [data-theme="dark"] {
