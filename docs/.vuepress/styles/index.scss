@@ -471,7 +471,9 @@ html[data-theme="dark"] #appearance-switch > .dark-icon {
   // Keep the hover lift inside the scrollport without moving the cards.
   margin-block: -4px;
   padding-block: 4px;
-  padding-right: 4px;
+  // Move only the scrollbar toward the edge, keeping the cards in place.
+  margin-right: -12px;
+  padding-right: 16px;
   scroll-padding-block: 4px;
   overscroll-behavior: contain;
 }
@@ -482,7 +484,7 @@ html[data-theme="dark"] #appearance-switch > .dark-icon {
   right: 0;
   bottom: 0;
   box-sizing: border-box;
-  width: 14px;
+  width: 6px;
   border-right: 1px solid rgba(104, 0, 75, 0.12);
   cursor: col-resize;
   touch-action: none;
@@ -600,7 +602,7 @@ html[data-theme="dark"] #appearance-switch > .dark-icon {
 }
 
 @media (min-width: 960px) and (hover: hover) and (pointer: fine) {
-  .command-sidebar-item:not(:hover, :focus-within) .command-sidebar-item-copy:not(.is-copied) {
+  .command-sidebar-item:not(:hover) .command-sidebar-item-copy:not(:focus-visible) {
     opacity: 0;
   }
 }
