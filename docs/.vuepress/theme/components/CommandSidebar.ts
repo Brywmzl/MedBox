@@ -599,8 +599,8 @@ export default defineComponent({
                   class: "command-sidebar-input",
                   type: "text",
                   value: keyword.value,
-                  placeholder: "搜索命令",
-                  "aria-label": "搜索命令",
+                  placeholder: "Search...",
+                  "aria-label": "Search commands",
                   autocomplete: "off",
                   spellcheck: "false",
                   onInput: (event: Event) => {
