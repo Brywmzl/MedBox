@@ -136,6 +136,7 @@ export default hopeTheme({
               !url.search &&
               (url.pathname === "/MedBox/" ||
                 url.pathname === "/MedBox/index.html" ||
+                url.pathname.startsWith("/MedBox/docs/") ||
                 url.pathname.startsWith("/MedBox/guide/")),
             handler: "NetworkFirst",
             options: {

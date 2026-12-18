@@ -49,7 +49,7 @@ def build_index():
             commands.append({
                 "title": cmd_val,
                 "label": title,
-                "link": f"/guide/{md_path.stem}",
+                "link": f"/docs/{md_path.stem}/",
                 "icon": icon,
                 "tags": tags
             })

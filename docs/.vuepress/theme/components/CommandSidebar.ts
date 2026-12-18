@@ -216,7 +216,7 @@ export default defineComponent({
     const enabled = computed(() => {
       const path = pageData.value.path;
       const locale = routeLocale.value || "/";
-      const cmdsBasePath = `${locale}guide`;
+      const cmdsBasePath = `${locale}docs`;
       const cmdsHomePaths = new Set([
         cmdsBasePath,
         `${cmdsBasePath}/`,

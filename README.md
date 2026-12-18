@@ -105,13 +105,13 @@ tag:                                       # 分类标签（用于侧栏筛选�
 {
   "title": "B_YourCommand",
   "label": "你的命令中文名",
-  "link": "/guide/B_YourCommand/",
+  "link": "/docs/B_YourCommand/",
   "icon": "/media/svgs/med_B_YourCommand.svg",
   "tags": ["标注", "曲线"]
 }
 ```
 
-> 侧栏和「最近更新」共用索引中的链接。命令路径以 `/` 结尾，构建时会为旧的 `.html` 书签生成跳转页。
+> 文档源文件放在 `docs/guide/`，发布到 `/MedBox/docs/`。侧栏和「最近更新」共用索引中的链接。命令路径以 `/` 结尾，构建时会为旧的 `/guide/` 和 `.html` 书签生成跳转页。
 
 ---
 

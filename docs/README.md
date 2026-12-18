@@ -9,7 +9,7 @@ heroImageStyle:
   width: 164px
 actions:
   - text: Docs
-    link: ./guide/
+    link: /docs/
     type: primary
 
   - text: Releases
