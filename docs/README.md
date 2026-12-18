@@ -8,7 +8,7 @@ heroImageDark: /media/svgs/logo-dark.svg
 heroImageStyle:
   width: 164px
 actions:
-  - text: Guide
+  - text: Docs
     link: ./guide/
     type: primary
 

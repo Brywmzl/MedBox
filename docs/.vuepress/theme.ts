@@ -23,6 +23,11 @@ export default hopeTheme({
 
   // navbar
   navbar,
+  navbarLayout: {
+    start: ["Brand"],
+    center: ["MedBoxNavigation"],
+    end: ["Language", "Repo", "Outlook", "Search"],
+  },
   navTitle: false,
 
   // sidebar

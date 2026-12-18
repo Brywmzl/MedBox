@@ -1,16 +1,5 @@
-import { navbar } from "vuepress-theme-hope";
+export const home = { text: "Home", link: "/" };
+export const docs = { text: "Docs", link: "/guide/" };
+export const releases = { text: "Releases", link: "https://github.com/Brywmzl/MedBox/releases" };
 
-export default navbar([
-  {
-    text: "Home",
-    link: "/",
-  },
-  {
-    text: "Guide",
-    link: "/guide/",
-  },
-  {
-    text: "Releases",
-    link: "https://github.com/Brywmzl/MedBox/releases",
-  },
-]);
+export default [home, docs, releases];

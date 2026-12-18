@@ -12,17 +12,6 @@
   --command-sidebar-width: calc(var(--sidebar-width) + 80px);
   --command-panel-search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2368004b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
   --hero-wordmark-image: url("/MedBox/media/font-brand-light.svg");
-  --nav-pill-shell-bg: rgba(255, 255, 255, 0.92);
-  --nav-pill-shell-border: rgba(74, 56, 66, 0.12);
-  --nav-pill-shell-shadow: 0 12px 30px rgba(52, 31, 42, 0.08);
-  --nav-pill-text: #6a4a5d;
-  --nav-pill-hover-bg: rgba(104, 0, 75, 0.04);
-  --nav-pill-hover-text: #5d2d48;
-  --nav-pill-active-bg: rgba(248, 244, 247, 0.98);
-  --nav-pill-active-text: #68004b;
-  --nav-pill-active-shadow:
-    0 8px 20px rgba(52, 31, 42, 0.08),
-    inset 0 0 0 1px rgba(104, 0, 75, 0.1);
   --app-scrollbar-thumb: rgba(166, 169, 178, 0.55);
   --app-scrollbar-thumb-hover: rgba(142, 146, 156, 0.72);
   --app-scrollbar-track: rgba(255, 255, 255, 0.28);
@@ -220,74 +209,87 @@ body,
 }
 
 .vp-navbar-center {
+  flex: 0 0 auto;
   justify-content: center;
 }
 
-.vp-nav-links {
-  display: inline-flex;
+.vp-navbar .medbox-nav {
+  --nav-surface: rgba(255, 255, 255, 0.74);
+  --nav-line: rgba(0, 0, 0, 0.08);
+  --nav-text: #66666e;
+  --nav-current: #0b0b0c;
+  --nav-hover: #f3f3f5;
+
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px;
-  border: 1px solid var(--nav-pill-shell-border);
+  padding: 4px;
+  border: 1px solid var(--nav-line);
   border-radius: 999px;
-  background: var(--nav-pill-shell-bg);
-  box-shadow: var(--nav-pill-shell-shadow);
-  backdrop-filter: blur(12px);
+  background: var(--nav-surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  font: 400 0.8125rem/1.5 Geist, system-ui, "Segoe UI", sans-serif;
+
+  .nav-highlight {
+    position: absolute;
+    inset-block: 4px;
+    border-radius: inherit;
+    background: var(--nav-hover);
+    box-shadow: inset 0 0 0 1px var(--nav-line);
+    pointer-events: none;
+  }
+
+  .nav-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--nav-text);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .nav-link.active {
+    color: var(--nav-current);
+    font-weight: 500;
+  }
+
+  .nav-link:hover,
+  :focus-visible {
+    color: var(--nav-current);
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-highlight { transition: left 180ms ease-out, width 180ms ease-out; }
+    .nav-link { transition: color 150ms ease; }
+  }
+
+  @media (max-width: 719px) {
+    display: none;
+  }
 }
 
-.vp-nav-links .nav-item {
-  margin: 0;
+[data-theme="dark"] .vp-navbar .medbox-nav {
+  --nav-surface: rgba(32, 17, 28, 0.74);
+  --nav-line: rgba(255, 255, 255, 0.1);
+  --nav-text: #bdb3bb;
+  --nav-current: #fff7fb;
+  --nav-hover: #35222f;
 }
 
-.vp-nav-links .nav-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 20px;
-  border-radius: 999px;
-  color: var(--nav-pill-text);
-  font-family: "MiSans", "HarmonyOS Sans SC", "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
-  font-size: 0.95rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  border-bottom: none !important;
-  text-decoration: none;
-  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-}
-
-.vp-nav-links .nav-link::after {
-  display: none !important;
-}
-
-.vp-nav-links .external-link-icon,
-.vp-nav-links .external-link-icon-sr-only,
 .nav-screen-links .external-link-icon,
 .nav-screen-links .external-link-icon-sr-only {
   display: none !important;
-}
-
-.vp-nav-links .nav-item:last-child .nav-link {
-  gap: 0;
-}
-
-.vp-nav-links .nav-link:hover {
-  background: var(--nav-pill-hover-bg);
-  color: var(--nav-pill-hover-text);
-  transform: translateY(-1px);
-}
-
-.vp-nav-links .nav-link.active,
-.vp-nav-links .nav-link.active:hover {
-  background: var(--nav-pill-active-bg);
-  color: var(--nav-pill-active-text);
-  box-shadow: var(--nav-pill-active-shadow);
-  transform: none;
-}
-
-.vp-nav-links .nav-link .icon {
-  font-size: 0.95rem;
 }
 
 .vp-breadcrumb,
@@ -717,17 +719,6 @@ html.is-resizing-command-sidebar body {
     max-width: min(84px, 28vw);
   }
 
-  .vp-nav-links {
-    padding: 4px;
-    gap: 4px;
-  }
-
-  .vp-nav-links .nav-link {
-    min-height: 34px;
-    padding: 0 12px;
-    font-size: 0.9rem;
-  }
-
   .command-sidebar-resize-handle {
     display: none;
   }
@@ -994,22 +985,6 @@ html.has-command-sidebar .theme-container .vp-page {
 }
 
 @media (max-width: 959px) {
-  .vp-navbar {
-    justify-content: space-between;
-  }
-
-  .vp-navbar-center {
-    justify-content: flex-end;
-    flex: 0 0 auto;
-    margin-left: auto;
-  }
-
-  .vp-navbar-start,
-  .vp-navbar-end {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-
   .vp-brand {
     gap: 6px;
     margin-right: 4px;
@@ -1023,19 +998,6 @@ html.has-command-sidebar .theme-container .vp-page {
   .vp-site-name-image {
     height: 16px;
     max-width: min(72px, 18vw);
-  }
-
-  .vp-nav-links {
-    gap: 2px;
-    max-width: 48vw;
-    padding: 3px;
-    box-shadow: none;
-  }
-
-  .vp-nav-links .nav-link {
-    min-height: 32px;
-    padding: 0 9px;
-    font-size: 0.82rem;
   }
 
   #appearance-switch {
@@ -1063,45 +1025,11 @@ html.has-command-sidebar .theme-container .vp-page {
     max-width: 54px;
   }
 
-  .vp-nav-links {
-    max-width: 46vw;
-  }
-
-  .vp-nav-links .nav-link {
-    min-height: 30px;
-    padding: 0 7px;
-    font-size: 0.76rem;
-  }
-
   .command-sidebar-open-button {
     min-height: 36px;
     padding: 0 10px;
     font-size: 0.82rem;
   }
-}
-
-[data-theme="dark"] .vp-nav-links {
-  border-color: rgba(241, 198, 223, 0.08);
-  background: rgba(20, 13, 18, 0.88);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.22);
-}
-
-[data-theme="dark"] .vp-nav-links .nav-link {
-  color: rgba(244, 233, 239, 0.78);
-}
-
-[data-theme="dark"] .vp-nav-links .nav-link:hover {
-  background: rgba(241, 198, 223, 0.06);
-  color: rgba(255, 247, 251, 0.96);
-}
-
-[data-theme="dark"] .vp-nav-links .nav-link.active,
-[data-theme="dark"] .vp-nav-links .nav-link.active:hover {
-  background: rgba(43, 27, 37, 0.96);
-  color: #fff7fb;
-  box-shadow:
-    0 10px 20px rgba(0, 0, 0, 0.2),
-    inset 0 0 0 1px rgba(241, 198, 223, 0.12);
 }
 
 html[data-theme="dark"] #appearance-switch {
@@ -1504,7 +1432,7 @@ html.has-command-sidebar .vp-page-title h1 > .icon {
   color: rgba(244, 217, 234, 0.62);
 }
 
-// 桌面 Guide 使用 GitHub Primer 的导航列表和 Markdown 排版。
+// 桌面文档使用 GitHub Primer 的导航列表和 Markdown 排版。
 @media (min-width: 960px) {
   html.has-command-sidebar {
     .command-sidebar-panel,

@@ -2,6 +2,7 @@ import { defineClientConfig, usePageData } from "@vuepress/client";
 import { defineComponent, h } from "vue";
 import hopeThemeClientConfig from "./.temp/theme-hope/config.js";
 import CommandSidebar from "./theme/components/CommandSidebar";
+import MedBoxNavigation from "./theme/components/MedBoxNavigation.vue";
 import PageTitleEnhancer from "./theme/components/PageTitleEnhancer";
 
 const HopeLayout = hopeThemeClientConfig.layouts?.Layout;
@@ -54,6 +55,9 @@ const RouteAwareLayout = defineComponent({
 });
 
 export default defineClientConfig({
+  enhance({ app }) {
+    app.component("MedBoxNavigation", MedBoxNavigation);
+  },
   setup() {
     void setupServiceWorkerUpdates();
   },
