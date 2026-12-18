@@ -105,13 +105,13 @@ tag:                                       # 分类标签（用于侧栏筛选�
 {
   "title": "B_YourCommand",
   "label": "你的命令中文名",
-  "link": "/guide/B_YourCommand",
+  "link": "/guide/B_YourCommand/",
   "icon": "/media/svgs/med_B_YourCommand.svg",
   "tags": ["标注", "曲线"]
 }
 ```
 
-> 该文件决定了侧栏列表和命令筛选的数据来源。
+> 侧栏和「最近更新」共用索引中的链接。命令路径以 `/` 结尾，构建时会为旧的 `.html` 书签生成跳转页。
 
 ---
 

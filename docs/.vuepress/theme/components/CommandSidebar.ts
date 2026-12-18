@@ -69,9 +69,7 @@ const commandItems = (commandIndex as CommandItem[])
   .filter((item) => Boolean(item.title) && Boolean(item.link))
   .sort((left, right) => sortByLabel(left.title, right.title));
 
-const commandPagePaths = new Set(
-  commandItems.flatMap((item) => [item.link, `${item.link}.html`, `${item.link}/`])
-);
+const commandPagePaths = new Set(commandItems.map((item) => item.link));
 
 const COMMAND_SIDEBAR_CLASS = "has-command-sidebar";
 const COMMAND_DRAWER_OPEN_CLASS = "is-command-drawer-open";
@@ -181,8 +179,6 @@ const persistSidebarState = (): void => {
 export default defineComponent({
   name: "CommandSidebar",
   setup() {
-    restoreSidebarState();
-
     const keyword = sharedKeyword;
     const activeFilter = sharedActiveFilter;
     const sidebarWidth = sharedSidebarWidth;
@@ -473,7 +469,7 @@ export default defineComponent({
 
     watch([enabled, isMobile, isDrawerOpen], syncDocumentState, { immediate: true });
     watch(sidebarWidth, syncSidebarWidth, { immediate: true });
-    watch([keyword, activeFilter, sidebarWidth], persistSidebarState, { immediate: true });
+    watch([keyword, activeFilter, sidebarWidth], persistSidebarState);
     watch(
       enabled,
       (isEnabled) => {
@@ -484,6 +480,8 @@ export default defineComponent({
     watch(() => pageData.value.path, () => setDrawerOpen(false, false));
 
     onMounted(() => {
+      // Hydrate the complete list before filtering so labels and links stay paired.
+      restoreSidebarState();
       mobileMediaQuery = typeof window.matchMedia === "function"
         ? window.matchMedia(COMMAND_SIDEBAR_MOBILE_QUERY)
         : null;
@@ -634,7 +632,7 @@ export default defineComponent({
               { class: "command-sidebar-list" },
               filteredItems.value.length > 0
                 ? filteredItems.value.map((item) => {
-                    const active = pageData.value.path === item.link || pageData.value.path === `${item.link}.html`;
+                    const active = pageData.value.path === item.link;
 
                     return h(
                       "div",
@@ -647,7 +645,7 @@ export default defineComponent({
                           RouterLink,
                           {
                             class: "command-sidebar-item-link",
-                            to: item.link.endsWith(".html") || item.link.endsWith("/") ? item.link : `${item.link}.html`,
+                            to: item.link,
                             "aria-current": active ? "page" : undefined,
                             onClick: handleCommandClick,
                           },

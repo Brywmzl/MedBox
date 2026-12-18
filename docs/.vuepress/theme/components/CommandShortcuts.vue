@@ -20,7 +20,7 @@ const shortcuts = Object.entries(descriptions).flatMap(([title, description]) =>
 <template>
   <p>共 {{ commands.length }} 个命令。复制命令名，在 Rhino 命令行粘贴后按回车运行。</p>
   <nav class="command-shortcuts" aria-label="最近更新">
-    <RouterLink v-for="item in shortcuts" :key="item.title" :to="item.link + '.html'">
+    <RouterLink v-for="item in shortcuts" :key="item.title" :to="item.link">
       <img :src="withBase(item.icon)" alt="" width="36" height="36" />
       <strong>{{ item.label }}</strong>
       <span>{{ item.description }}</span>
