@@ -392,6 +392,7 @@ html[data-theme="dark"] #appearance-switch > .dark-icon {
   gap: 10px;
   min-height: 44px;
   padding: 0 14px;
+  cursor: text;
   border: 1px solid rgba(104, 0, 75, 0.12);
   border-radius: 999px;
   background: #fff;
@@ -1511,6 +1512,11 @@ html.has-command-sidebar .vp-page-title h1 > .icon {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, var(--font-family);
     }
 
+    .command-sidebar-search {
+      box-sizing: border-box;
+      min-height: 32px;
+    }
+
     .command-sidebar-input,
     .command-sidebar-filter {
       font-family: inherit;
@@ -1539,7 +1545,7 @@ html.has-command-sidebar .vp-page-title h1 > .icon {
     }
 
     .command-sidebar-filter {
-      padding-block: 6px;
+      padding-block: 3px;
       font-weight: 500;
     }
 

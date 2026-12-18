@@ -592,7 +592,7 @@ export default defineComponent({
               }, "关闭"),
             ]) : null,
             h("div", { class: "command-sidebar-controls" }, [
-              h("div", { class: "command-sidebar-search" }, [
+              h("label", { class: "command-sidebar-search" }, [
                 h("span", { class: "command-sidebar-search-icon", "aria-hidden": "true" }),
                 h("input", {
                   ref: searchElement,
